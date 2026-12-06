@@ -1,0 +1,106 @@
+openapi: 3.1.0
+info:
+  # Do not change the title, if the title changes, the import paths will be broken
+  title: Api
+  version: 0.1.0
+  description: API specification
+servers:
+  - url: /api
+    description: Base API path
+tags:
+  - name: health
+    description: Health operations
+  - name: comments
+    description: Comments left on the advent calendar
+paths:
+  /healthz:
+    get:
+      operationId: healthCheck
+      tags: [health]
+      summary: Health check
+      description: Returns server health status
+      responses:
+        "200":
+          description: Healthy
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthStatus"
+  /comments:
+    get:
+      operationId: listCalendarComments
+      tags: [comments]
+      summary: List calendar comments
+      description: Lists comments for the calendar owner. Requires an owner session.
+      responses:
+        "200":
+          description: Comments ordered from newest to oldest
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/CalendarComment"
+        "401":
+          description: Sign-in required
+        "403":
+          description: Owner access required
+    post:
+      operationId: createCalendarComment
+      tags: [comments]
+      summary: Leave a calendar comment
+      description: Creates a comment for a revealed calendar day.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CalendarCommentInput"
+      responses:
+        "201":
+          description: Comment saved
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CalendarComment"
+        "400":
+          description: Invalid comment
+components:
+  schemas:
+    HealthStatus:
+      type: object
+      properties:
+        status:
+          type: string
+      required:
+        - status
+    CalendarComment:
+      type: object
+      required: [id, day, message, createdAt]
+      properties:
+        id:
+          type: integer
+        day:
+          type: integer
+          minimum: 1
+          maximum: 31
+        message:
+          type: string
+          minLength: 1
+          maxLength: 800
+        createdAt:
+          type: string
+          format: date-time
+    CalendarCommentInput:
+      type: object
+      required: [day, message]
+      properties:
+        day:
+          type: integer
+          minimum: 1
+          maximum: 25
+        message:
+          type: string
+          minLength: 1
+          maxLength: 800
+
