@@ -1,10 +1,38 @@
+import { useCallback, useEffect, useState } from 'react';
 import { ArrowLeft, Heart, LogOut, MessageCircle, RefreshCw } from 'lucide-react';
-import { getListCalendarCommentsQueryKey, useListCalendarComments } from '@workspace/api-client-react';
 
 type CommentInboxProps = {
   onOpenCalendar: () => void;
   onSignOut: () => void;
 };
+
+type SavedReply = {
+  id: string;
+  day: number;
+  message: string;
+  createdAt: string;
+};
+
+const STORAGE_KEY = 'calendario-adviento-replies';
+
+function loadLocalComments(): SavedReply[] {
+  try {
+    const raw = window.localStorage.getItem(STORAGE_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return [];
+    return parsed
+      .map((item, index) => ({
+        id: String(item?.id ?? `${item?.createdAt ?? 'nota'}-${index}`),
+        day: Number(item?.day ?? 1),
+        message: String(item?.message ?? ''),
+        createdAt: String(item?.createdAt ?? new Date().toISOString()),
+      }))
+      .filter((item) => item.message.trim().length > 0);
+  } catch {
+    return [];
+  }
+}
 
 function formatTimestamp(value: string) {
   const date = new Date(value);
@@ -19,13 +47,28 @@ function formatTimestamp(value: string) {
 }
 
 export function CommentInbox({ onOpenCalendar, onSignOut }: CommentInboxProps) {
-  const commentsQuery = useListCalendarComments({
-    query: {
-      queryKey: getListCalendarCommentsQueryKey(),
-      refetchInterval: 15_000,
-    },
-  });
-  const comments = commentsQuery.data ?? [];
+  const [comments, setComments] = useState<SavedReply[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [isError, setIsError] = useState(false);
+
+  const loadComments = useCallback(() => {
+    setIsLoading(true);
+    setIsError(false);
+    try {
+      const items = loadLocalComments();
+      setComments(items);
+    } catch {
+      setIsError(true);
+    } finally {
+      setIsLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    loadComments();
+    const interval = window.setInterval(loadComments, 15_000);
+    return () => window.clearInterval(interval);
+  }, [loadComments]);
 
   return (
     <main className="app-shell min-h-[100dvh]">
@@ -60,7 +103,7 @@ export function CommentInbox({ onOpenCalendar, onSignOut }: CommentInboxProps) {
             </p>
           </div>
 
-          {commentsQuery.isLoading ? (
+          {isLoading ? (
             <div role="status" data-testid="status-comments-loading" className="space-y-4" aria-label="Cargando las respuestas">
               {[0, 1, 2].map((item) => (
                 <div key={item} className="rounded-[4px_4px_20px_4px] border border-[#9b8272]/20 bg-[#fffaf0]/65 p-5 sm:p-6">
@@ -71,11 +114,11 @@ export function CommentInbox({ onOpenCalendar, onSignOut }: CommentInboxProps) {
               ))}
               <span className="sr-only">Cargando las respuestas de nosotras.</span>
             </div>
-          ) : commentsQuery.isError ? (
+          ) : isError ? (
             <div role="alert" data-testid="status-comments-error" className="rounded-[4px_4px_22px_4px] border border-[#bd8c82]/40 bg-[#f7e9e2] px-6 py-8 text-center">
               <p className="serif text-3xl text-[#653d43]">No pudimos abrir nuestras notas</p>
               <p className="mx-auto mt-2 max-w-sm text-sm leading-6 text-[#806b61]">Puede que la conexión esté descansando. Probemos otra vez.</p>
-              <button type="button" data-testid="button-retry-comments" onClick={() => void commentsQuery.refetch()} className="quiet-button mt-5">
+              <button type="button" data-testid="button-retry-comments" onClick={loadComments} className="quiet-button mt-5">
                 <RefreshCw size={14} /> Volver a intentarlo
               </button>
             </div>
@@ -127,5 +170,3 @@ export function CommentInbox({ onOpenCalendar, onSignOut }: CommentInboxProps) {
     </main>
   );
 }
-
-export default CommentInbox;
