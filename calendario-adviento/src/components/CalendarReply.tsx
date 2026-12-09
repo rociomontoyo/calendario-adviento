@@ -13,6 +13,9 @@ import {
   FormMessage,
 } from '@/components/ui/form';
 
+const SUPABASE_URL = https://wmffqokuwkxlpkgwojyl.supabase.co;
+const SUPABASE_PUBLISHABLE_KEY = sb_publishable_lwLiNQIv6qEwgcLafwRYdA_XbA8qoAq;
+
 const replySchema = z.object({
   message: z
     .string()
@@ -23,22 +26,20 @@ const replySchema = z.object({
 
 type ReplyValues = z.infer<typeof replySchema>;
 
-function saveLocalReply(day: number, message: string) {
-  try {
-    const storageKey = 'calendario-adviento-replies';
-    const existingRaw = window.localStorage.getItem(storageKey);
-    const existing = existingRaw ? JSON.parse(existingRaw) : [];
-    const updated = [
-      ...existing,
-      {
-        day,
-        message,
-        createdAt: new Date().toISOString(),
-      },
-    ];
-    window.localStorage.setItem(storageKey, JSON.stringify(updated));
-  } catch {
-    // Si el navegador bloquea localStorage, continuamos sin romper la experiencia
+async function saveSupabaseReply(day: number, message: string) {
+  const response = await fetch(`${SUPABASE_URL}/rest/v1/calendar_comments`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      apikey: SUPABASE_PUBLISHABLE_KEY,
+      Authorization: `Bearer ${SUPABASE_PUBLISHABLE_KEY}`,
+      Prefer: 'return=minimal',
+    },
+    body: JSON.stringify({ day, message }),
+  });
+
+  if (!response.ok) {
+    throw new Error(`Error al guardar: ${response.status}`);
   }
 }
 
@@ -52,13 +53,13 @@ export function CalendarReply({ day }: { day: number }) {
     defaultValues: { message: '' },
   });
 
-  const submitReply = (values: ReplyValues) => {
+  const submitReply = async (values: ReplyValues) => {
     setSent(false);
     setRequestError('');
     setIsSaving(true);
 
     try {
-      saveLocalReply(day, values.message.trim());
+      await saveSupabaseReply(day, values.message.trim());
       form.reset({ message: '' });
       setSent(true);
     } catch {
