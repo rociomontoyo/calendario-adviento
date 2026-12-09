@@ -32,7 +32,7 @@ async function saveSupabaseReply(day: number, message: string) {
     headers: {
       'Content-Type': 'application/json',
       apikey: SUPABASE_PUBLISHABLE_KEY,
-      Authorization: `Bearer ${SUPABASE_PUBLISHABLE_KEY}`,
+      
       Prefer: 'return=minimal',
     },
     body: JSON.stringify({ day, message }),
