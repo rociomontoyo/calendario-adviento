@@ -1,6 +1,9 @@
 import { useCallback, useEffect, useState } from 'react';
 import { ArrowLeft, Heart, LogOut, MessageCircle, RefreshCw } from 'lucide-react';
 
+const SUPABASE_URL = https://wmffqokuwkxlpkgwojyl.supabase.co;
+const SUPABASE_PUBLISHABLE_KEY = sb_publishable_lwLiNQIv6qEwgcLafwRYdA_XbA8qoAq;
+
 type CommentInboxProps = {
   onOpenCalendar: () => void;
   onSignOut: () => void;
@@ -13,25 +16,30 @@ type SavedReply = {
   createdAt: string;
 };
 
-const STORAGE_KEY = 'calendario-adviento-replies';
+async function fetchSupabaseComments(): Promise<SavedReply[]> {
+  const response = await fetch(
+    `${SUPABASE_URL}/rest/v1/calendar_comments?select=id,day,message,created_at&order=created_at.desc`,
+    {
+      headers: {
+        apikey: SUPABASE_PUBLISHABLE_KEY,
+        Authorization: `Bearer ${SUPABASE_PUBLISHABLE_KEY}`,
+      },
+    },
+  );
 
-function loadLocalComments(): SavedReply[] {
-  try {
-    const raw = window.localStorage.getItem(STORAGE_KEY);
-    if (!raw) return [];
-    const parsed = JSON.parse(raw);
-    if (!Array.isArray(parsed)) return [];
-    return parsed
-      .map((item, index) => ({
-        id: String(item?.id ?? `${item?.createdAt ?? 'nota'}-${index}`),
-        day: Number(item?.day ?? 1),
-        message: String(item?.message ?? ''),
-        createdAt: String(item?.createdAt ?? new Date().toISOString()),
-      }))
-      .filter((item) => item.message.trim().length > 0);
-  } catch {
-    return [];
+  if (!response.ok) {
+    throw new Error(`Error al leer respuestas: ${response.status}`);
   }
+
+  const data = await response.json();
+  if (!Array.isArray(data)) return [];
+
+  return data.map((item) => ({
+    id: String(item.id),
+    day: Number(item.day),
+    message: String(item.message ?? ''),
+    createdAt: String(item.created_at ?? new Date().toISOString()),
+  }));
 }
 
 function formatTimestamp(value: string) {
@@ -51,22 +59,24 @@ export function CommentInbox({ onOpenCalendar, onSignOut }: CommentInboxProps) {
   const [isLoading, setIsLoading] = useState(true);
   const [isError, setIsError] = useState(false);
 
-  const loadComments = useCallback(() => {
-    setIsLoading(true);
+  const loadComments = useCallback(async (showSpinner = true) => {
+    if (showSpinner) setIsLoading(true);
     setIsError(false);
     try {
-      const items = loadLocalComments();
+      const items = await fetchSupabaseComments();
       setComments(items);
     } catch {
       setIsError(true);
     } finally {
-      setIsLoading(false);
+      if (showSpinner) setIsLoading(false);
     }
   }, []);
 
   useEffect(() => {
-    loadComments();
-    const interval = window.setInterval(loadComments, 15_000);
+    void loadComments(true);
+    const interval = window.setInterval(() => {
+      void loadComments(false);
+    }, 15_000);
     return () => window.clearInterval(interval);
   }, [loadComments]);
 
@@ -118,7 +128,7 @@ export function CommentInbox({ onOpenCalendar, onSignOut }: CommentInboxProps) {
             <div role="alert" data-testid="status-comments-error" className="rounded-[4px_4px_22px_4px] border border-[#bd8c82]/40 bg-[#f7e9e2] px-6 py-8 text-center">
               <p className="serif text-3xl text-[#653d43]">No pudimos abrir nuestras notas</p>
               <p className="mx-auto mt-2 max-w-sm text-sm leading-6 text-[#806b61]">Puede que la conexión esté descansando. Probemos otra vez.</p>
-              <button type="button" data-testid="button-retry-comments" onClick={loadComments} className="quiet-button mt-5">
+              <button type="button" data-testid="button-retry-comments" onClick={() => void loadComments(true)} className="quiet-button mt-5">
                 <RefreshCw size={14} /> Volver a intentarlo
               </button>
             </div>
