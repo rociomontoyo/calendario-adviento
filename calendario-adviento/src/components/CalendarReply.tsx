@@ -27,19 +27,20 @@ const replySchema = z.object({
 type ReplyValues = z.infer<typeof replySchema>;
 
 async function saveSupabaseReply(day: number, message: string) {
-  const response = await fetch(`${SUPABASE_URL}/rest/v1/calendar_comments`, {
+  const endpoint = `${SUPABASE_URL.replace(/\/$/, '')}/rest/v1/calendar_comments`;
+  const response = await fetch(endpoint, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
       apikey: SUPABASE_PUBLISHABLE_KEY,
-      
       Prefer: 'return=minimal',
     },
     body: JSON.stringify({ day, message }),
   });
 
   if (!response.ok) {
-    throw new Error(`Error al guardar: ${response.status}`);
+    const errorText = await response.text().catch(() => '');
+    throw new Error(`HTTP ${response.status}: ${errorText || 'Error al guardar'}`);
   }
 }
 
@@ -62,9 +63,12 @@ export function CalendarReply({ day }: { day: number }) {
       await saveSupabaseReply(day, values.message.trim());
       form.reset({ message: '' });
       setSent(true);
-    } catch {
+    } catch (err) {
+      const detail = err instanceof Error ? err.message : '';
       setRequestError(
-        'No se pudo guardar tu respuesta. Prueba de nuevo dentro de un momento.',
+        detail
+          ? `No se pudo guardar tu respuesta (${detail}).`
+          : 'No se pudo guardar tu respuesta. Prueba de nuevo dentro de un momento.',
       );
     } finally {
       setIsSaving(false);
