@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import { ArrowLeft, Heart, LogOut, MessageCircle, RefreshCw } from 'lucide-react';
 
-const SUPABASE_URL = https://wmffqokuwkxlpkgwojyl.supabase.co;
-const SUPABASE_PUBLISHABLE_KEY = sb_publishable_lwLiNQIv6qEwgcLafwRYdA_XbA8qoAq;
+const SUPABASE_URL = 'https://wmffqokuwkxlpkgwojyl.supabase.co';
+const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_lwLiNQIv6qEwgcLafwRYdA_XbA8qoAq';
 
 type CommentInboxProps = {
   onOpenCalendar: () => void;
