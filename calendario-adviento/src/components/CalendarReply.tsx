@@ -13,8 +13,8 @@ import {
   FormMessage,
 } from '@/components/ui/form';
 
-const SUPABASE_URL = https://wmffqokuwkxlpkgwojyl.supabase.co;
-const SUPABASE_PUBLISHABLE_KEY = sb_publishable_lwLiNQIv6qEwgcLafwRYdA_XbA8qoAq;
+const SUPABASE_URL = 'https://wmffqokuwkxlpkgwojyl.supabase.co';
+const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_lwLiNQIv6qEwgcLafwRYdA_XbA8qoAq';
 
 const replySchema = z.object({
   message: z
