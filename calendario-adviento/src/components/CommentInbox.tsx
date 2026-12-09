@@ -17,15 +17,12 @@ type SavedReply = {
 };
 
 async function fetchSupabaseComments(): Promise<SavedReply[]> {
-  const response = await fetch(
-    `${SUPABASE_URL}/rest/v1/calendar_comments?select=id,day,message,created_at&order=created_at.desc`,
-    {
-      headers: {
-        apikey: SUPABASE_PUBLISHABLE_KEY,
-        
-      },
+  const endpoint = `${SUPABASE_URL.replace(/\/$/, '')}/rest/v1/calendar_comments?select=id,day,message,created_at&order=created_at.desc`;
+  const response = await fetch(endpoint, {
+    headers: {
+      apikey: SUPABASE_PUBLISHABLE_KEY,
     },
-  );
+  });
 
   if (!response.ok) {
     throw new Error(`Error al leer respuestas: ${response.status}`);
