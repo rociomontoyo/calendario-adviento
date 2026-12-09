@@ -22,7 +22,7 @@ async function fetchSupabaseComments(): Promise<SavedReply[]> {
     {
       headers: {
         apikey: SUPABASE_PUBLISHABLE_KEY,
-        Authorization: `Bearer ${SUPABASE_PUBLISHABLE_KEY}`,
+        
       },
     },
   );
